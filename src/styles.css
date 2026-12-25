@@ -68,3 +68,9 @@ main.playing { height: 100vh; height: 100dvh; display: flex; flex-direction: col
 /* On phones 100vh includes the area behind the browser bars; dvh is only what's visible. */
 body { min-height: 100dvh; }
 html:has(main.playing), body:has(main.playing) { height: 100dvh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+/* Larger screens: a card-shaped card, centred, instead of stretching to the window. */
+@media (min-width: 700px) and (min-height: 500px) {
+  main.playing { justify-content: center; max-width: 500px; }
+  .playing .stage { flex: 0 1 660px; }
+  .playing .card { padding: 28px 32px; }
+}
