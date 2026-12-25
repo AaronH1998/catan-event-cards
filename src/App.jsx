@@ -83,58 +83,75 @@ function Rolls({ game, onRoll, onStart }) {
   );
 }
 
-// One step back through setup. Other screens are left as they are.
-function stepBack(game) {
-  if (game?.phase === 'seats') return { phase: 'names', players: game.players };
-  if (game?.phase === 'roll') return { phase: 'seats', players: game.players };
-  return game;
+// One step back through setup. null means back to the welcome page.
+function stepBack(draft) {
+  if (draft.phase === 'roll') return { ...draft, phase: 'seats' };
+  if (draft.phase === 'seats' && !draft.restart) return { ...draft, phase: 'names' };
+  return null;
 }
 
 export default function App() {
-  const [game, setGame] = useState(load);
-  const [home, setHome] = useState(() => load() !== null);
-  useEffect(() => { if (game) save(game); else save(null); }, [game]);
-
+  // game is the one in progress. draft is a new game being set up, and only replaces it on Start.
+  const [game, setGame] = useState(() => { const saved = load(); return saved?.phase === 'play' ? saved : null; });
+  const [draft, setDraft] = useState(null);
+  const [home, setHome] = useState(true);
   const [showHistory, setShowHistory] = useState(false);
+  useEffect(() => { if (game) save(game); }, [game]);
+
   const viewRef = useRef();
-  viewRef.current = { home, showHistory, game };
-  // Each step forward adds a browser history entry, so the phone's back gesture works too.
-  const forward = (next) => { window.history.pushState({ step: next.phase }, ''); setGame(next); };
-  const back = () => { if (window.history.state) window.history.back(); else setGame(stepBack); };
+  viewRef.current = { home, draft, showHistory };
+  const goHome = () => { setDraft(null); setHome(true); };
+  const goUp = () => {
+    const { draft } = viewRef.current;
+    const previous = draft && stepBack(draft);
+    if (previous) setDraft(previous); else goHome();
+  };
+  // A browser history entry lets the back button and gesture work.
   useEffect(() => {
     const close = (e) => {
       const now = viewRef.current;
       if (now.showHistory) setShowHistory(false);
       else if (now.home) { if (e.state) window.history.back(); } // skip old entries
-      else if (now.game?.phase === 'play') setHome(true);
-      else setGame(stepBack);
+      else goUp();
     };
     window.addEventListener('popstate', close);
     return () => window.removeEventListener('popstate', close);
   }, []);
-  const openHistory = () => { window.history.pushState({ page: 'history' }, ''); setShowHistory(true); };
-  const fresh = () => { setGame(null); setHome(false); };
+  const push = () => window.history.pushState({ step: true }, '');
+  const forward = (next) => { push(); setDraft(next); setHome(false); };
+  const back = () => { if (window.history.state) window.history.back(); else goUp(); };
+  const openHistory = () => { push(); setShowHistory(true); };
+  const begin = () => { push(); setGame(startPlay(draft)); setDraft(null); };
+
   let screen;
   if (showHistory && game) {
     screen = <HistoryPage entries={game.history ?? []} />;
-  } else if (home && game) {
+  } else if (home) {
     screen = (
       <div className="panel">
-        <h2>Welcome back</h2>
-        <p>{game.players.map((p) => p.name).join(', ')}</p>
-        <button className="primary" onClick={() => { window.history.pushState({ step: game.phase }, ''); setHome(false); }}>Continue game</button>
-        <button onClick={() => { setGame({ phase: 'seats', players: game.players }); setHome(false); }}>Restart with same players</button>
-        <button onClick={fresh}>New game</button>
+        <h2>{game ? 'Welcome back' : 'Welcome, settlers'}</h2>
+        {game && (
+          <>
+            {game.players.map((p) => (
+              <div className="row" key={p.colour.bg}>
+                <span className="dot" style={{ background: p.colour.bg }} />
+                <span className="grow">{p.name}</span>
+              </div>
+            ))}
+            <button className="primary" onClick={() => { push(); setHome(false); }}>Continue game</button>
+            <button onClick={() => forward({ phase: 'seats', players: game.players, restart: true })}>Restart with same players</button>
+          </>
+        )}
+        <button className={game ? '' : 'primary'} onClick={() => forward({ phase: 'names' })}>New game</button>
       </div>
     );
-  } else if (!game) {
-    screen = <Setup onStart={(players) => forward({ phase: 'seats', players })} />;
-  } else if (game.phase === 'names') {
-    screen = <Setup initial={game.players} onStart={(players) => forward({ phase: 'seats', players })} />;
-  } else if (game.phase === 'seats') {
-    screen = <Seats players={game.players} onChange={(players) => setGame({ ...game, players })} onDone={() => forward(newRolls(game.players))} />;
-  } else if (game.phase === 'roll') {
-    screen = <Rolls game={game} onRoll={setGame} onStart={() => forward(startPlay(game))} />;
+  } else if (draft?.phase === 'names') {
+    screen = <Setup initial={draft.players} onStart={(players) => forward({ phase: 'seats', players })} />;
+  } else if (draft?.phase === 'seats') {
+    screen = <Seats players={draft.players} onChange={(players) => setDraft({ ...draft, players })}
+      onDone={() => forward({ ...newRolls(draft.players), restart: draft.restart })} />;
+  } else if (draft) {
+    screen = <Rolls game={draft} onRoll={setDraft} onStart={begin} />;
   } else {
     const next = game.players[game.next];
     screen = (
@@ -150,14 +167,14 @@ export default function App() {
   }
 
   return (
-    <main className={game && !home && !showHistory && game.phase === 'play' ? 'playing' : ''}>
+    <main className={!home && !draft && !showHistory ? 'playing' : ''}>
       <header>
         <h1>Catan Event Cards</h1>
-        {showHistory ? <button onClick={() => window.history.back()}>Back</button> : game && !home && game.phase !== 'names' && (
+        {showHistory ? <button onClick={back}>Back</button> : !home && (
           <div className="actions">
-            {(game.phase === 'seats' || game.phase === 'roll') && <button onClick={back}>Back</button>}
-            {game.phase === 'play' && <button onClick={openHistory}>History</button>}
-            <button onClick={() => setHome(true)}>Menu</button>
+            {draft && <button onClick={back}>Back</button>}
+            {!draft && <button onClick={openHistory}>History</button>}
+            {draft?.phase !== 'names' && <button onClick={goHome}>Menu</button>}
           </div>
         )}
       </header>
