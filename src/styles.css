@@ -62,3 +62,6 @@ main.playing { height: 100vh; height: 100dvh; display: flex; flex-direction: col
 .playing .token { flex: none; width: clamp(64px, 13dvh, 112px); height: clamp(64px, 13dvh, 112px); font-size: clamp(2rem, 7dvh, 3.6rem); }
 .playing .hint { margin-top: 8px; }
 .playing .status { margin-top: 8px; }
+/* .face is a scroll box, so it needs its own touch-action or the browser takes sideways swipes. */
+.playing .face, .playing .face * { touch-action: pan-y; }
+.card { -webkit-user-select: none; -webkit-touch-callout: none; }
