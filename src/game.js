@@ -38,12 +38,15 @@ export function roll(game) {
 // Seating order is kept; play begins with the highest roller.
 export function startPlay({ players, starter }) {
   const order = [...players.slice(starter), ...players.slice(0, starter)];
-  return { phase: 'play', players: order, deck: newDeck(), card: null, turn: null, next: 0 };
+  return { phase: 'play', players: order, deck: newDeck(), card: null, turn: null, next: 0, history: [], year: 1 };
 }
 
 export function draw(game) {
-  if (!game.deck.length) return { ...game, deck: newDeck(), card: null, turn: null };
+  if (!game.deck.length) return { ...game, deck: newDeck(), card: null, turn: null, year: (game.year ?? 1) + 1 };
   const deck = [...game.deck];
   const card = deck.pop();
-  return { ...game, deck, card, turn: game.next, next: (game.next + 1) % game.players.length };
+  const { name, colour } = game.players[game.next];
+  const entry = { name, colour: colour.bg, number: card.number, title: card.title, year: game.year ?? 1 };
+  const history = [...(game.history ?? []), entry];
+  return { ...game, deck, card, history, turn: game.next, next: (game.next + 1) % game.players.length };
 }

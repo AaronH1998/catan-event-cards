@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Card from './Card';
 import Die from './Dice';
 import Seats from './Seats';
+import HistoryPage from './HistoryPage';
 import { COLOURS, load, save, newRolls, roll, startPlay, draw } from './game';
 
 function Setup({ onStart }) {
@@ -87,9 +88,19 @@ export default function App() {
   const [home, setHome] = useState(() => load() !== null);
   useEffect(() => { if (game) save(game); else save(null); }, [game]);
 
+  const [showHistory, setShowHistory] = useState(false);
+  // A browser history entry lets the phone's back gesture close the page.
+  useEffect(() => {
+    const close = () => setShowHistory(false);
+    window.addEventListener('popstate', close);
+    return () => window.removeEventListener('popstate', close);
+  }, []);
+  const openHistory = () => { window.history.pushState({ page: 'history' }, ''); setShowHistory(true); };
   const fresh = () => { setGame(null); setHome(false); };
   let screen;
-  if (home && game) {
+  if (showHistory && game) {
+    screen = <HistoryPage entries={game.history ?? []} />;
+  } else if (home && game) {
     screen = (
       <div className="panel">
         <h2>Welcome back</h2>
@@ -120,10 +131,15 @@ export default function App() {
   }
 
   return (
-    <main className={game && !home && game.phase === 'play' ? 'playing' : ''}>
+    <main className={game && !home && !showHistory && game.phase === 'play' ? 'playing' : ''}>
       <header>
         <h1>Catan Event Cards</h1>
-        {game && !home && <button onClick={() => setHome(true)}>Menu</button>}
+        {showHistory ? <button onClick={() => window.history.back()}>Back</button> : game && !home && (
+          <div className="actions">
+            {game.phase === 'play' && <button onClick={openHistory}>History</button>}
+            <button onClick={() => setHome(true)}>Menu</button>
+          </div>
+        )}
       </header>
       {screen}
     </main>

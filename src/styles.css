@@ -78,3 +78,7 @@ html:has(main.playing), body:has(main.playing) { height: 100dvh; min-height: 0; 
 main, main.playing { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
 header, .playing header { height: 58px; flex: none; margin-bottom: 14px; padding: 0 8px 0 14px; }
 header button, .playing header button { padding: 5px 12px; }
+.actions { display: flex; gap: 6px; }
+.history { list-style: none; margin: 12px 0 0; padding: 0; }
+.history li { padding: 10px 0; border-top: 1px solid #220901; }
+.history .num { font: 800 1.5rem Fraunces, Georgia, serif; }
