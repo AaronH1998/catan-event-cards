@@ -70,7 +70,11 @@ body { min-height: 100dvh; }
 html:has(main.playing), body:has(main.playing) { height: 100dvh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
 /* Larger screens: a card-shaped card, centred, instead of stretching to the window. */
 @media (min-width: 700px) and (min-height: 500px) {
-  main.playing { justify-content: center; max-width: 500px; }
+  main { max-width: 500px; }
   .playing .stage { flex: 0 1 660px; }
   .playing .card { padding: 28px 32px; }
 }
+/* Same top bar, position and spacing on every screen, with or without the Menu button. */
+main, main.playing { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+header, .playing header { height: 58px; flex: none; margin-bottom: 14px; padding: 0 8px 0 14px; }
+header button, .playing header button { padding: 5px 12px; }
