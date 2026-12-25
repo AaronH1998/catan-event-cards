@@ -82,3 +82,6 @@ header button, .playing header button { padding: 5px 12px; }
 .history { list-style: none; margin: 12px 0 0; padding: 0; }
 .history li { padding: 10px 0; border-top: 1px solid #220901; }
 .history .num { font: 800 1.5rem Fraunces, Georgia, serif; }
+/* Keep the selected-colour ring and the input's focus outline clear of each other. */
+.player { gap: 14px; margin-bottom: 4px; }
+.player .swatch[aria-pressed='true'] { box-shadow: 0 0 0 2px #941b0c, 0 0 0 4px #f6aa1c; }
