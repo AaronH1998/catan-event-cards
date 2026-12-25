@@ -52,3 +52,13 @@ input, button:not(.primary, .chair, .swatch) { background: #621708; border: 2px 
 input::placeholder { color: #f6aa1c99; }
 .card { border: 3px solid #f6aa1c; }
 .tray { background: #621708; }
+/* Game screen: fit header, card and status into the visible phone screen. */
+main.playing { height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+.playing header { margin-bottom: 10px; padding: 6px 12px; }
+.playing header button { padding: 6px 12px; }
+.playing .stage { flex: 1; min-height: 0; display: flex; }
+.playing .card { flex: 1; min-width: 0; min-height: 0; padding: 16px; }
+.playing .face { min-height: 0; overflow-y: auto; justify-content: safe center; gap: clamp(8px, 2dvh, 18px); }
+.playing .token { flex: none; width: clamp(64px, 13dvh, 112px); height: clamp(64px, 13dvh, 112px); font-size: clamp(2rem, 7dvh, 3.6rem); }
+.playing .hint { margin-top: 8px; }
+.playing .status { margin-top: 8px; }

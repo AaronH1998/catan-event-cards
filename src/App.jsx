@@ -120,7 +120,7 @@ export default function App() {
   }
 
   return (
-    <main>
+    <main className={game && !home && game.phase === 'play' ? 'playing' : ''}>
       <header>
         <h1>Catan Event Cards</h1>
         {game && !home && <button onClick={() => setHome(true)}>Menu</button>}
