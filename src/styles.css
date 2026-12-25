@@ -85,3 +85,11 @@ header button, .playing header button { padding: 5px 12px; }
 /* Keep the selected-colour ring and the input's focus outline clear of each other. */
 .player { gap: 14px; margin-bottom: 4px; }
 .player .swatch[aria-pressed='true'] { box-shadow: 0 0 0 2px #941b0c, 0 0 0 4px #f6aa1c; }
+.tray { flex-direction: column; align-items: center; gap: 24px; padding: 40px 0 16px; border: 3px solid #220901; user-select: none; -webkit-user-select: none; }
+.tray.ready { cursor: grab; touch-action: none; }
+.hand { display: flex; gap: 48px; transition: transform .5s cubic-bezier(.2,1.6,.4,1); }
+.hand.held { transition: none; }
+.tray .hint { margin: 0; }
+/* A larger area to throw the dice in. */
+.tray { min-height: clamp(280px, 42dvh, 380px); justify-content: center; position: relative; padding: 24px 0 44px; }
+.tray .hint { position: absolute; bottom: 14px; }

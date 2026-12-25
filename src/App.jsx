@@ -51,7 +51,32 @@ function Rolls({ game, onRoll, onStart }) {
     return () => clearTimeout(timer);
   }, [pending]);
 
+  const [held, setHeld] = useState(null); // how far the dice have been dragged
+  const start = useRef(null);
+
+  function grab(e) {
+    if (pending || !game.queue.length) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    start.current = { x: e.clientX, y: e.clientY };
+    setHeld({ x: 0, y: 0 });
+  }
+  const offset = (e) => ({ x: e.clientX - start.current.x, y: e.clientY - start.current.y });
+  function move(e) {
+    if (!start.current) return;
+    const { x, y } = offset(e);
+    const limit = (v, max) => Math.max(-max, Math.min(max, v));
+    setHeld({ x: limit(x, 90), y: limit(y, 60) });
+  }
+  function release(e) {
+    if (!start.current) return;
+    const { x, y } = offset(e);
+    letGo();
+    if (Math.hypot(x, y) > 40) throwDice();
+  }
+  function letGo() { start.current = null; setHeld(null); }
+
   function throwDice() {
+    if (pending || !game.queue.length) return;
     const result = roll(game);
     setDice((d) => ({ values: result.rolls[game.queue[0]], turns: d.turns + 1 }));
     setPending(result);
@@ -63,9 +88,15 @@ function Rolls({ game, onRoll, onStart }) {
     <div className="panel">
       <h2>{current ? `${current.name}, your roll` : `${game.players[game.starter].name} goes first`}</h2>
       {tie && <p>It’s a tie. Tied players roll again.</p>}
-      <div className="tray">
-        <Die value={dice.values[0]} turns={dice.turns} extra={1} />
-        <Die value={dice.values[1]} turns={dice.turns} extra={-1} />
+      <div className={`tray ${current ? 'ready' : ''}`} style={current && { borderColor: current.colour.bg }}
+        role="button" tabIndex={current ? 0 : -1} aria-label="Roll the dice" aria-disabled={!current || !!pending}
+        onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={letGo}
+        onKeyDown={(e) => { if (['Enter', ' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) throwDice(); } }}>
+        <div className={`hand ${held ? 'held' : ''}`} style={held && { transform: `translate(${held.x}px, ${held.y}px) rotate(${held.x / 6}deg) scale(1.12)` }}>
+          <Die value={dice.values[0]} turns={dice.turns} extra={1} />
+          <Die value={dice.values[1]} turns={dice.turns} extra={-1} />
+        </div>
+        {current && <span className="hint">{pending ? 'Rolling…' : held ? 'Let go to throw' : 'Grab the dice and flick to roll'}</span>}
       </div>
       {game.players.map((p, i) => (
         <div className="row" key={i}>
@@ -74,11 +105,7 @@ function Rolls({ game, onRoll, onStart }) {
           <b>{game.rolls[i] ? `${game.rolls[i].join(' + ')} = ${game.rolls[i][0] + game.rolls[i][1]}` : 'Not rolled'}</b>
         </div>
       ))}
-      {current ? (
-        <button className="primary" disabled={!!pending} style={{ background: current.colour.bg, color: current.colour.ink }} onClick={throwDice}>
-          {pending ? 'Rolling…' : 'Roll dice'}
-        </button>
-      ) : <button className="primary" onClick={onStart}>Start game</button>}
+      {!current && <button className="primary" onClick={onStart}>Start game</button>}
     </div>
   );
 }
